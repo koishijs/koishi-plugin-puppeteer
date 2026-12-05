@@ -1,7 +1,7 @@
 import puppeteer, { Browser, ElementHandle, Page } from 'puppeteer-core'
 import find from 'puppeteer-finder'
 import {} from '@cordisjs/plugin-proxy-agent'
-import { Context, h, hyphenate, Schema, Service } from 'koishi'
+import { Awaitable, Context, h, hyphenate, Promisify, Schema, Service } from 'koishi'
 import { SVG, SVGOptions } from './svg'
 import Canvas from './canvas'
 import { resolve } from 'path'
@@ -35,7 +35,7 @@ declare module 'puppeteer-core/lib/types' {
   }
 }
 
-type RenderCallback = (page: Page, next: (handle?: ElementHandle) => Promise<string>) => Promise<string>
+type RenderCallback<T = string> = (page: Page, next: (handle?: ElementHandle) => Promise<string>) => Awaitable<T>
 
 class Puppeteer extends Service {
   static [Service.provide] = 'puppeteer'
@@ -124,7 +124,7 @@ class Puppeteer extends Service {
 
   svg = (options?: SVGOptions) => new SVG(options)
 
-  render = async (content: string, callback?: RenderCallback) => {
+  render = (async (content: string, callback?: RenderCallback<unknown>) => {
     const page = await this.page()
     await page.goto(pathToFileURL(resolve(__dirname, '../index.html')).href)
     if (content) await page.setContent(content)
@@ -138,7 +138,8 @@ class Puppeteer extends Service {
 
     page.close()
     return output
-  }
+  }) as ((content: string) => Promise<string>) &
+    (<T>(content: string, callback: RenderCallback<T>) => Promisify<T>)
 }
 
 namespace Puppeteer {
