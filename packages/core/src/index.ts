@@ -108,7 +108,10 @@ class Puppeteer extends Service {
         })
         const body = await page.$(attrs.selector || 'body')
         const clip = await body.boundingBox()
-        const screenshot = await page.screenshot({ clip }) as Buffer
+        const screenshot = await page.screenshot({
+          clip,
+          omitBackground: !!attrs.omitBackground,
+        }) as Buffer
         return h.image(screenshot, 'image/png')
       } finally {
         await page?.close()
